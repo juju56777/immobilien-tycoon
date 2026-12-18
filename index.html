@@ -1,0 +1,479 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Estate Tycoon</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+
+header {
+  background: #17243a;
+  padding: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.stats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.stats strong {
+  color: #43e69a;
+}
+
+main {
+  display: grid;
+  grid-template-columns: 280px 1fr 280px;
+  gap: 12px;
+  padding: 12px;
+  min-height: calc(100vh - 75px);
+}
+
+.panel {
+  background: #1b2940;
+  padding: 16px;
+  border-radius: 12px;
+}
+
+.panel h2 {
+  margin-top: 0;
+}
+
+select {
+  width: 100%;
+  padding: 11px;
+  margin: 8px 0 16px;
+  border-radius: 7px;
+  border: none;
+  background: #293b56;
+  color: white;
+}
+
+.property {
+  background: #293b56;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+}
+
+.property h3 {
+  margin: 0 0 8px;
+}
+
+.property p {
+  margin: 5px 0;
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+button {
+  background: #16a36a;
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 8px;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #118353;
+}
+
+button:disabled {
+  background: #687386;
+  cursor: not-allowed;
+}
+
+.map-area {
+  min-height: 500px;
+}
+
+#map {
+  height: 100%;
+  min-height: 500px;
+  border-radius: 12px;
+  background: #344b43;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.map-message {
+  background: #17243a;
+  padding: 25px;
+  border-radius: 12px;
+  max-width: 400px;
+}
+
+#portfolio .property {
+  border-left: 4px solid #43e69a;
+}
+
+hr {
+  border-color: #40516b;
+  margin: 20px 0;
+}
+
+@media (max-width: 900px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+
+  .map-area {
+    grid-row: 1;
+  }
+
+  #map {
+    min-height: 350px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🏙️ Real Estate Tycoon</h1>
+
+  <div class="stats">
+    <span>Geld: <strong id="money">$100,000</strong></span>
+    <span>Einkommen: <strong id="income">$0/s</strong></span>
+  </div>
+</header>
+
+<main>
+
+  <aside class="panel">
+    <h2>Immobilien-Shop</h2>
+
+    <label for="city">Stadt auswählen</label>
+
+    <select id="city">
+      <option value="hamburg">Hamburg</option>
+      <option value="berlin">Berlin</option>
+      <option value="munich">München</option>
+      <option value="hannover">Hannover</option>
+      <option value="miami">Miami</option>
+      <option value="newyork">New York</option>
+      <option value="london">London</option>
+      <option value="paris">Paris</option>
+    </select>
+
+    <div id="shop"></div>
+  </aside>
+
+  <section class="map-area">
+    <div id="map">
+      <div class="map-message">
+        <h2>🗺️ Deine Immobilienwelt</h2>
+        <p>Wähle eine Stadt und kaufe deine ersten Immobilien!</p>
+        <p>Eine echte Karte kann später ergänzt werden.</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h2>Dein Portfolio</h2>
+
+    <div id="portfolio">
+      Noch keine Immobilien gekauft.
+    </div>
+
+    <hr>
+
+    <h3>Statistiken</h3>
+
+    <p>Immobilien: <strong id="count">0</strong></p>
+    <p>Miete pro Sekunde: <strong id="rent">$0</strong></p>
+
+    <button onclick="sellAll()">
+      Alle Immobilien verkaufen
+    </button>
+  </aside>
+
+</main>
+
+<script>
+let money = 100000;
+let properties = [];
+
+const cities = {
+  hamburg: { name: "Hamburg", multiplier: 1 },
+  berlin: { name: "Berlin", multiplier: 1.1 },
+  munich: { name: "München", multiplier: 1.4 },
+  hannover: { name: "Hannover", multiplier: 0.8 },
+  miami: { name: "Miami", multiplier: 1.8 },
+  newyork: { name: "New York", multiplier: 2.5 },
+  london: { name: "London", multiplier: 2 },
+  paris: { name: "Paris", multiplier: 1.7 }
+};
+
+const templates = [
+  {
+    name: "Kleine Wohnung",
+    basePrice: 80000,
+    baseRent: 0.8,
+    icon: "🏠"
+  },
+  {
+    name: "Moderne Wohnung",
+    basePrice: 150000,
+    baseRent: 1.6,
+    icon: "🏢"
+  },
+  {
+    name: "Luxuswohnung",
+    basePrice: 350000,
+    baseRent: 3.5,
+    icon: "🏙️"
+  },
+  {
+    name: "Kleines Geschäft",
+    basePrice: 200000,
+    baseRent: 2.2,
+    icon: "🏪"
+  },
+  {
+    name: "Bürogebäude",
+    basePrice: 600000,
+    baseRent: 6,
+    icon: "🏬"
+  },
+  {
+    name: "Hotel",
+    basePrice: 1200000,
+    baseRent: 12,
+    icon: "🏨"
+  }
+];
+
+function formatMoney(value) {
+  return "$" + Math.floor(value).toLocaleString("en-US");
+}
+
+function getIncome() {
+  return properties.reduce((sum, property) => {
+    return sum + property.rent;
+  }, 0);
+}
+
+function renderShop() {
+  const cityKey = document.getElementById("city").value;
+  const city = cities[cityKey];
+  const shop = document.getElementById("shop");
+
+  shop.innerHTML = "";
+
+  templates.forEach((template, index) => {
+    const price = Math.round(
+      template.basePrice * city.multiplier
+    );
+
+    const rent = template.baseRent * city.multiplier;
+
+    const card = document.createElement("div");
+    card.className = "property";
+
+    const title = document.createElement("h3");
+    title.textContent = template.icon + " " + template.name;
+
+    const cityText = document.createElement("p");
+    cityText.textContent = "Stadt: " + city.name;
+
+    const priceText = document.createElement("p");
+    priceText.textContent = "Kaufpreis: " + formatMoney(price);
+
+    const rentText = document.createElement("p");
+    rentText.textContent = "Miete: " + rent.toFixed(2) + " $/Sekunde";
+
+    const buyButton = document.createElement("button");
+    buyButton.textContent = "Kaufen";
+    buyButton.disabled = money < price;
+    buyButton.onclick = () => buyProperty(index);
+
+    card.append(title, cityText, priceText, rentText, buyButton);
+    shop.appendChild(card);
+  });
+}
+
+function buyProperty(index) {
+  const cityKey = document.getElementById("city").value;
+  const city = cities[cityKey];
+  const template = templates[index];
+
+  const price = Math.round(
+    template.basePrice * city.multiplier
+  );
+
+  const rent = template.baseRent * city.multiplier;
+
+  if (money < price) {
+    alert("Du hast nicht genug Geld!");
+    return;
+  }
+
+  money -= price;
+
+  properties.push({
+    name: template.name,
+    city: city.name,
+    price: price,
+    rent: rent
+  });
+
+  updateGame();
+}
+
+function sellProperty(index) {
+  const property = properties[index];
+
+  if (!property) return;
+
+  money += Math.round(property.price * 0.9);
+  properties.splice(index, 1);
+
+  updateGame();
+}
+
+function sellAll() {
+  if (properties.length === 0) return;
+
+  if (!confirm("Möchtest du wirklich alle Immobilien verkaufen?")) {
+    return;
+  }
+
+  properties.forEach(property => {
+    money += Math.round(property.price * 0.9);
+  });
+
+  properties = [];
+  updateGame();
+}
+
+function collectRent() {
+  money += getIncome();
+  updateGame();
+}
+
+function updateGame() {
+  document.getElementById("money").textContent =
+    formatMoney(money);
+
+  document.getElementById("income").textContent =
+    "$" + getIncome().toFixed(2) + "/s";
+
+  document.getElementById("rent").textContent =
+    "$" + getIncome().toFixed(2);
+
+  document.getElementById("count").textContent =
+    properties.length;
+
+  const portfolio = document.getElementById("portfolio");
+  portfolio.innerHTML = "";
+
+  if (properties.length === 0) {
+    portfolio.textContent = "Noch keine Immobilien gekauft.";
+  } else {
+    properties.forEach((property, index) => {
+      const card = document.createElement("div");
+      card.className = "property";
+
+      const title = document.createElement("h3");
+      title.textContent = property.name;
+
+      const cityText = document.createElement("p");
+      cityText.textContent = "📍 " + property.city;
+
+      const priceText = document.createElement("p");
+      priceText.textContent = "Wert: " + formatMoney(property.price);
+
+      const rentText = document.createElement("p");
+      rentText.textContent =
+        "Miete: " + property.rent.toFixed(2) + " $/Sekunde";
+
+      const sellButton = document.createElement("button");
+      sellButton.textContent = "Verkaufen";
+      sellButton.onclick = () => sellProperty(index);
+
+      card.append(
+        title,
+        cityText,
+        priceText,
+        rentText,
+        sellButton
+      );
+
+      portfolio.appendChild(card);
+    });
+  }
+
+  renderShop();
+  saveGame();
+}
+
+function saveGame() {
+  localStorage.setItem(
+    "realEstateTycoon",
+    JSON.stringify({ money, properties })
+  );
+}
+
+function loadGame() {
+  const saved = localStorage.getItem("realEstateTycoon");
+
+  if (!saved) return;
+
+  try {
+    const data = JSON.parse(saved);
+
+    if (
+      typeof data.money === "number" &&
+      Array.isArray(data.properties)
+    ) {
+      money = data.money;
+      properties = data.properties;
+    }
+  } catch (error) {
+    console.error("Spielstand konnte nicht geladen werden.");
+  }
+}
+
+document.getElementById("city").addEventListener(
+  "change",
+  renderShop
+);
+
+loadGame();
+updateGame();
+
+setInterval(collectRent, 1000);
+</script>
+
+</body>
+</html>
